@@ -104,11 +104,11 @@ excludes the current day and contains no API credentials. Use `--as-of YYYY-MM-D
 for a historical exclusive cutoff. The chronological split reproduces the lab but does
 not purge overlapping forward windows, so treat comparisons as exploratory.
 
-The **Market feature lab** page tests deterministic price features without calling SEC, news, Ollama, or Qwen. Choose a historical window, GICS sectors, and a bounded per-sector sample. The lab finds every qualifying close-to-close drop with a following day-3 entry session and compares five values: the raw drop, excess drop versus SPY, drop magnitude versus prior 20-session volatility, overnight gap, and signal-day intraday return.
+The **Market feature lab** page tests deterministic price features without calling SEC, news, Ollama, or Qwen. Choose a historical window, GICS sectors, and a bounded per-sector sample. The lab finds every qualifying close-to-close drop with a following day-3 entry session and exports the raw drop, excess drop versus SPY, drop magnitude versus prior 20-session volatility, the event return's 60-session z-score, overnight gap, and signal-day intraday return.
 
 Historical outcomes use the day-3 open as entry and report 5-, 10-, 20-, and 30-trading-session returns, counting the entry session as session 1. The lab also measures close-based recovery to the pre-drop price, sessions to recovery, and complete-window maximum drawdown and favorable movement. Unknown future windows remain incomplete rather than being counted as failures. Sector summaries and fixed feature ranges exclude missing horizons, while complete outcomes are split chronologically into an older 70% discovery sample and a recent 30% holdout sample.
 
-Results include sector comparisons, feature-range comparisons, individual event rows, and CSV export. An extra 60 calendar days are fetched before the selected window so early events can calculate their pre-signal volatility without lookahead. Alpaca results use the same 15-minute cache as the screener.
+Results include sector comparisons, feature-range comparisons, individual event rows, and CSV export. An extra 120 calendar days are fetched before the selected window so early events can calculate their 60-return pre-signal baseline without lookahead. Alpaca results use the same 15-minute cache as the screener.
 
 ### Offline return-consistency analysis
 

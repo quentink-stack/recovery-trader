@@ -27,11 +27,18 @@ def _as_bool(value: object) -> bool:
     return str(value).strip().lower() == "true"
 
 
-def match_events(events: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
+def match_events(
+    events: pd.DataFrame,
+    *,
+    treatment_column: str = "excess_drop_vs_sector_pct",
+    treatment_cutoff: float = EXTREME_CUTOFF_PP,
+    exact_match_columns: tuple[str, ...] = (),
+) -> tuple[pd.DataFrame, dict[str, int]]:
     """Create feature-only, same-period/sector pairs without replacement."""
     required = {
         "ticker", "sector", "signal_day", "period", "stock_drop_pct",
         "excess_drop_vs_sector_pct", "recovered_prior_close_30_sessions",
+        treatment_column, *exact_match_columns,
         *(f"return_{horizon}_sessions_pct" for horizon in HORIZONS),
     }
     missing = required - set(events.columns)
@@ -39,8 +46,8 @@ def match_events(events: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
         raise ValueError(f"Missing event columns: {', '.join(sorted(missing))}")
     frame = events.copy()
     frame["signal_day"] = pd.to_datetime(frame.signal_day)
-    treatments = frame[frame.excess_drop_vs_sector_pct.le(EXTREME_CUTOFF_PP)].copy()
-    controls = frame[frame.excess_drop_vs_sector_pct.gt(EXTREME_CUTOFF_PP)].copy()
+    treatments = frame[frame[treatment_column].le(treatment_cutoff)].copy()
+    controls = frame[frame[treatment_column].gt(treatment_cutoff)].copy()
 
     eligible: dict[int, list[int]] = {}
     for treatment_index, treatment in treatments.iterrows():
@@ -50,6 +57,8 @@ def match_events(events: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
             & controls.stock_drop_pct.sub(treatment.stock_drop_pct).abs().le(RAW_DROP_CALIPER_PP)
             & controls.signal_day.sub(treatment.signal_day).abs().dt.days.le(DATE_CALIPER_DAYS)
         ]
+        for column in exact_match_columns:
+            candidates = candidates[candidates[column].eq(treatment[column])]
         eligible[treatment_index] = list(candidates.index)
 
     treatment_order = sorted(
@@ -95,6 +104,7 @@ def match_events(events: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
             "control_excess_vs_sector_pp": control.excess_drop_vs_sector_pct,
             "treatment_recovered_30": _as_bool(treatment.recovered_prior_close_30_sessions),
             "control_recovered_30": _as_bool(control.recovered_prior_close_30_sessions),
+            **{column: treatment[column] for column in exact_match_columns},
         }
         for horizon in HORIZONS:
             treatment_return = treatment[f"return_{horizon}_sessions_pct"]

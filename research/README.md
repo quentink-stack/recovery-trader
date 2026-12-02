@@ -3,7 +3,7 @@
 Start here when resuming strategy research. This index and the dated experiment
 folders preserve the findings independently of a chat session.
 
-## Current state — November 16, 2026
+## Current state — December 2, 2026
 
 The original hypothesis is that some sharp one-session declines overreact to
 news, creating a recovery opportunity. Our current dataset tests **all qualifying
@@ -34,8 +34,20 @@ in the opposite direction, quartiles were non-monotonic, and every event occurre
 while NFCI was below zero. NFCI remains inspection-only and does not authorize a
 Qwen or scoring change.
 
+The 60-session return z-score did not show a consistent directional effect
+after matching on raw drop size, sector, and the existing sector-risk flag.
+It remains descriptive Qwen context, with no new scoring rule.
+
 ## Approved application decisions
 
+- **November 23, 2026 — 60-session event-return z-score for Qwen:** Ticker
+  research standardizes the signal-day close-to-close return using the mean and
+  sample standard deviation of the preceding 60 observed daily returns. The
+  baseline ends on the reference-close session and excludes the signal day.
+  Qwen receives the compact statistics as market context for distinguishing a
+  routine move from a statistically unusual dislocation. This does not add
+  evidence coverage, change category weights, or directly adjust the recovery
+  score; abnormality alone is not evidence that a rebound will occur.
 - **November 16, 2026 — NFCI inspection and experiment only:** Ticker research
   may show the latest point-in-time Chicago Fed NFCI value and four-week change
   from ALFRED. The preview is not sent to Qwen and does not affect evidence
@@ -68,6 +80,7 @@ Qwen or scoring change.
 
 | Record | Status | Main finding |
 |---|---|---|
+| [2026-12-02: Event-return z-score and dip recovery](experiments/2026-12-02-event-return-z-score/README.md) | Exploratory; reused outcomes | Matched return direction reversed across periods, and the recent matched recovery-rate gap was zero. |
 | [2026-11-16: Point-in-time NFCI and dip recovery](experiments/2026-11-16-nfci-recovery/README.md) | Exploratory; reused outcomes | The adverse tightening hypothesis failed; recent results reversed direction and the sample never entered an above-zero NFCI regime. |
 | [2026-11-10: Raw-drop-matched sector-relative outcomes](experiments/2026-11-10-sector-relative-matched-drops/README.md) | Post-hoc exploratory; all outcomes already inspected | Extreme drops remained weaker after same-sector raw-drop matching, but match coverage and recent precision are insufficient for scoring. |
 | [2026-11-10: Sector-relative drops](experiments/2026-11-10-sector-relative-drops/README.md) | Exploratory; data already inspected | Extreme company-specific drops were weakest; no stable monotonic rule, with raw-drop severity confounding the groups. |

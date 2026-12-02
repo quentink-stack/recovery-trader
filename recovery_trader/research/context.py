@@ -87,30 +87,46 @@ class ResearchContext:
             ],
         }
         features = self.market_features
-        if (
-            features is not None
-            and features.spy_return_pct is not None
-            and features.excess_drop_vs_spy_pct is not None
-            and features.sector_name
-            and features.sector_benchmark
-            and features.sector_return_pct is not None
-            and features.excess_drop_vs_sector_pct is not None
-        ):
-            payload["drop_scope"] = {
+        if features is not None:
+            drop_scope = {
                 "signal_day": features.signal_day,
                 "stock_return_pct": round(features.close_to_close_drop_pct, 4),
-                "spy_return_pct": round(features.spy_return_pct, 4),
-                "excess_vs_spy_pct": round(features.excess_drop_vs_spy_pct, 4),
-                "sector": features.sector_name,
-                "sector_benchmark": features.sector_benchmark,
-                "sector_return_pct": round(features.sector_return_pct, 4),
-                "excess_vs_sector_pct": round(features.excess_drop_vs_sector_pct, 4),
-                "extreme_company_specific_risk": (
-                    features.excess_drop_vs_sector_pct <= EXTREME_SECTOR_EXCESS_CUTOFF_PP
-                ),
-                "extreme_cutoff_pct_points": round(EXTREME_SECTOR_EXCESS_CUTOFF_PP, 4),
-                "predictive_confidence_percent": SECTOR_RELATIVE_PREDICTIVE_CONFIDENCE,
             }
+            if features.event_return_z_score is not None:
+                drop_scope["event_return_statistics"] = {
+                    "z_score": round(features.event_return_z_score, 4),
+                    "baseline_mean_pct": round(features.prior_return_mean_pct, 4),
+                    "baseline_sample_stdev_pct": round(features.prior_return_stdev_pct, 4),
+                    "baseline_return_count": features.z_score_return_count,
+                    "baseline_window": "preceding 60 trading sessions, excluding signal day",
+                }
+            if features.spy_return_pct is not None and features.excess_drop_vs_spy_pct is not None:
+                drop_scope.update(
+                    {
+                        "spy_return_pct": round(features.spy_return_pct, 4),
+                        "excess_vs_spy_pct": round(features.excess_drop_vs_spy_pct, 4),
+                    }
+                )
+            if (
+                features.sector_name
+                and features.sector_benchmark
+                and features.sector_return_pct is not None
+                and features.excess_drop_vs_sector_pct is not None
+            ):
+                drop_scope.update(
+                    {
+                        "sector": features.sector_name,
+                        "sector_benchmark": features.sector_benchmark,
+                        "sector_return_pct": round(features.sector_return_pct, 4),
+                        "excess_vs_sector_pct": round(features.excess_drop_vs_sector_pct, 4),
+                        "extreme_company_specific_risk": (
+                            features.excess_drop_vs_sector_pct <= EXTREME_SECTOR_EXCESS_CUTOFF_PP
+                        ),
+                        "extreme_cutoff_pct_points": round(EXTREME_SECTOR_EXCESS_CUTOFF_PP, 4),
+                        "predictive_confidence_percent": SECTOR_RELATIVE_PREDICTIVE_CONFIDENCE,
+                    }
+                )
+            payload["drop_scope"] = drop_scope
         if self.earnings is not None and self.earnings.brief is not None:
             payload["earnings"] = {
                 "industry": self.earnings.profile.sic_description if self.earnings.profile else None,
@@ -151,15 +167,16 @@ def build_research_context(
         raise ValueError("Lookback bars must be positive.")
 
     ordered_bars = sorted(bars, key=lambda bar: bar.day)
+    recent_bars = ordered_bars[-lookback_bars:]
     market_features = build_market_features(
         ordered_bars,
         benchmark_bars or [],
         minimum_drop_pct,
+        signal_start_day=recent_bars[0].day if recent_bars else None,
         sector_bars=sector_bars,
         sector_name=sector_name,
         sector_benchmark=sector_benchmark,
     )
-    recent_bars = ordered_bars[-lookback_bars:]
     market = None
     if recent_bars:
         first_bar, latest_bar = recent_bars[0], recent_bars[-1]

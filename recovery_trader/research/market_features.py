@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from statistics import stdev
+from statistics import fmean, stdev
 
 from recovery_trader.domain.market import DailyBar
+
+
+EVENT_RETURN_Z_SCORE_SESSIONS = 60
 
 
 @dataclass(frozen=True)
@@ -26,6 +29,10 @@ class MarketFeatures:
     prior_daily_volatility_pct: float | None
     drop_volatility_multiple: float | None
     volatility_return_count: int
+    prior_return_mean_pct: float | None
+    prior_return_stdev_pct: float | None
+    event_return_z_score: float | None
+    z_score_return_count: int
     overnight_gap_pct: float
     intraday_return_pct: float
     sector_name: str | None = None
@@ -40,6 +47,8 @@ def build_market_features(
     minimum_drop_pct: float,
     *,
     volatility_sessions: int = 20,
+    z_score_sessions: int = EVENT_RETURN_Z_SCORE_SESSIONS,
+    signal_start_day: date | None = None,
     sector_bars: list[DailyBar] | None = None,
     sector_name: str | None = None,
     sector_benchmark: str | None = None,
@@ -55,6 +64,8 @@ def build_market_features(
         benchmark_bars,
         minimum_drop_pct,
         volatility_sessions=volatility_sessions,
+        z_score_sessions=z_score_sessions,
+        signal_start_day=signal_start_day,
         sector_bars=sector_bars,
         sector_name=sector_name,
         sector_benchmark=sector_benchmark,
@@ -68,6 +79,8 @@ def build_market_feature_history(
     minimum_drop_pct: float,
     *,
     volatility_sessions: int = 20,
+    z_score_sessions: int = EVENT_RETURN_Z_SCORE_SESSIONS,
+    signal_start_day: date | None = None,
     sector_bars: list[DailyBar] | None = None,
     sector_name: str | None = None,
     sector_benchmark: str | None = None,
@@ -77,6 +90,8 @@ def build_market_feature_history(
         raise ValueError("Minimum drop percentage must be positive.")
     if volatility_sessions < 2:
         raise ValueError("Volatility sessions must be at least 2.")
+    if z_score_sessions < 2:
+        raise ValueError("Z-score sessions must be at least 2.")
 
     ordered = sorted(bars, key=lambda bar: bar.day)
     if len(ordered) < 3:
@@ -86,6 +101,8 @@ def build_market_feature_history(
     sector_by_day = {bar.day: bar for bar in sector_bars or []}
     events: list[MarketFeatures] = []
     for signal_index in range(1, len(ordered) - 1):
+        if signal_start_day is not None and ordered[signal_index].day < signal_start_day:
+            continue
         drop_pct = _percent_return(ordered[signal_index - 1].close, ordered[signal_index].close)
         if drop_pct <= -minimum_drop_pct:
             events.append(
@@ -95,6 +112,7 @@ def build_market_feature_history(
                     signal_index,
                     minimum_drop_pct,
                     volatility_sessions,
+                    z_score_sessions,
                     sector_by_day,
                     sector_name,
                     sector_benchmark,
@@ -109,6 +127,7 @@ def _build_event_features(
     signal_index: int,
     minimum_drop_pct: float,
     volatility_sessions: int,
+    z_score_sessions: int,
     sector_by_day: dict[date, DailyBar],
     sector_name: str | None,
     sector_benchmark: str | None,
@@ -148,6 +167,21 @@ def _build_event_features(
         if prior_daily_volatility_pct > 0:
             drop_volatility_multiple = abs(drop_pct) / prior_daily_volatility_pct
 
+    prior_return_mean_pct = None
+    prior_return_stdev_pct = None
+    event_return_z_score = None
+    z_score_baseline = ordered[max(0, signal_index - z_score_sessions - 1) : signal_index]
+    z_score_returns = [
+        _percent_return(z_score_baseline[index - 1].close, z_score_baseline[index].close)
+        for index in range(1, len(z_score_baseline))
+    ]
+    z_score_return_count = len(z_score_returns)
+    if z_score_return_count == z_score_sessions:
+        prior_return_mean_pct = fmean(z_score_returns)
+        prior_return_stdev_pct = stdev(z_score_returns)
+        if prior_return_stdev_pct > 0:
+            event_return_z_score = (drop_pct - prior_return_mean_pct) / prior_return_stdev_pct
+
     return MarketFeatures(
         prior_day=prior_bar.day.isoformat(),
         signal_day=signal_bar.day.isoformat(),
@@ -162,6 +196,10 @@ def _build_event_features(
         prior_daily_volatility_pct=prior_daily_volatility_pct,
         drop_volatility_multiple=drop_volatility_multiple,
         volatility_return_count=volatility_return_count,
+        prior_return_mean_pct=prior_return_mean_pct,
+        prior_return_stdev_pct=prior_return_stdev_pct,
+        event_return_z_score=event_return_z_score,
+        z_score_return_count=z_score_return_count,
         overnight_gap_pct=_percent_return(prior_bar.close, signal_bar.open),
         intraday_return_pct=_percent_return(signal_bar.open, signal_bar.close),
         sector_name=sector_name,

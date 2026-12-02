@@ -1,5 +1,5 @@
 from datetime import date, timedelta
-from statistics import stdev
+from statistics import fmean, stdev
 from unittest import TestCase
 
 from recovery_trader.domain.market import DailyBar
@@ -60,11 +60,54 @@ class MarketFeatureTests(TestCase):
             features.drop_volatility_multiple,
             abs(features.close_to_close_drop_pct) / stdev(expected_returns),
         )
+        self.assertIsNone(features.event_return_z_score)
+        self.assertEqual(features.z_score_return_count, 20)
+
+    def test_event_return_z_score_uses_60_prior_returns_and_excludes_signal(self) -> None:
+        start = date(2026, 1, 1)
+        expected_returns = [0.75 if index % 2 == 0 else -0.25 for index in range(60)]
+        closes = [100.0]
+        for daily_return in expected_returns:
+            closes.append(closes[-1] * (1 + daily_return / 100))
+        bars = [
+            DailyBar(start + timedelta(days=index), close, close * 1.01, close * 0.99, close)
+            for index, close in enumerate(closes)
+        ]
+        signal_close = closes[-1] * 0.92
+        bars.extend(
+            [
+                DailyBar(start + timedelta(days=61), closes[-1], closes[-1], signal_close, signal_close),
+                DailyBar(start + timedelta(days=62), signal_close, signal_close * 1.02, signal_close, signal_close * 1.01),
+            ]
+        )
+
+        features = build_market_features(bars, [], 5.0)
+
+        self.assertIsNotNone(features)
+        assert features is not None
+        self.assertEqual(features.z_score_return_count, 60)
+        self.assertAlmostEqual(features.prior_return_mean_pct, fmean(expected_returns))
+        self.assertAlmostEqual(features.prior_return_stdev_pct, stdev(expected_returns))
+        self.assertAlmostEqual(
+            features.event_return_z_score,
+            (features.close_to_close_drop_pct - fmean(expected_returns)) / stdev(expected_returns),
+        )
 
     def test_requires_a_following_entry_session(self) -> None:
         bars = self._event_bars()[:-1]
 
         self.assertIsNone(build_market_features(bars, [], 5.0))
+
+    def test_signal_start_limits_events_without_removing_prior_baseline(self) -> None:
+        bars = [
+            DailyBar(date(2026, 8, 1), 100, 101, 89, 90),
+            DailyBar(date(2026, 8, 2), 91, 94, 90, 93),
+            DailyBar(date(2026, 8, 3), 92, 94, 91, 93),
+        ]
+
+        features = build_market_features(bars, [], 5.0, signal_start_day=date(2026, 8, 2))
+
+        self.assertIsNone(features)
 
     def test_history_returns_every_actionable_event_in_order(self) -> None:
         bars = [
@@ -96,3 +139,7 @@ class MarketFeatureTests(TestCase):
         self.assertIsNone(features.prior_daily_volatility_pct)
         self.assertIsNone(features.drop_volatility_multiple)
         self.assertEqual(features.volatility_return_count, 0)
+        self.assertIsNone(features.prior_return_mean_pct)
+        self.assertIsNone(features.prior_return_stdev_pct)
+        self.assertIsNone(features.event_return_z_score)
+        self.assertEqual(features.z_score_return_count, 0)
