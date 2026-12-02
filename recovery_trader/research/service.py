@@ -11,6 +11,7 @@ from recovery_trader.integrations.news import NewsClient
 from recovery_trader.integrations.sec_edgar import CompanyProfile, EarningsFacts, EarningsRelease, SecEdgarClient, SecEdgarError, SecFiling
 from recovery_trader.research.context import EARNINGS_RECOVERY_WEIGHT, EarningsEvidence, ResearchContext, build_research_context
 from recovery_trader.research.earnings import EarningsBrief, build_earnings_brief
+from recovery_trader.research.market_features import EVENT_RETURN_Z_SCORE_SESSIONS
 
 ResearchStageCallback = Callable[[str], None]
 
@@ -48,7 +49,10 @@ class ResearchService:
         """Fetch market/news evidence and return one normalized research context."""
         research_date = as_of or date.today()
         _report_stage(on_stage, "Fetching adjusted price history from Alpaca")
-        start = research_date - timedelta(days=lookback_bars * 2)
+        # Fetch enough history for the 60 pre-event returns without adding an
+        # Alpaca request. The market summary remains limited to lookback_bars.
+        market_history_sessions = lookback_bars + EVENT_RETURN_Z_SCORE_SESSIONS + 2
+        start = research_date - timedelta(days=market_history_sessions * 2)
         normalized_ticker = ticker.strip().upper()
         batch_loader = getattr(self.market_data, "daily_bars_for_symbols", None)
         if callable(batch_loader):

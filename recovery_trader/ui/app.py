@@ -42,9 +42,9 @@ from recovery_trader.research.sector_benchmarks import (
 ROOT = Path(__file__).parents[2]
 SP500 = ROOT / "data" / "sp500.csv"
 SCREEN_DATA_VERSION = "day-two-signal-v1"
-MARKET_FEATURE_LAB_VERSION = "market-feature-outcomes-v2"
+MARKET_FEATURE_LAB_VERSION = "market-feature-outcomes-v3"
 NEWS_CLIENT_VERSION = "metadata-fallback-v1"
-RESEARCH_PIPELINE_VERSION = "sector-risk-context-v5"
+RESEARCH_PIPELINE_VERSION = "event-return-z-score-v6"
 FINANCIAL_CONDITIONS_PREVIEW_VERSION = "nfci-inspection-v1"
 RESEARCH_SESSION_KEYS = (
     "ticker_research_context",
@@ -411,9 +411,9 @@ def market_feature_lab_page(min_drop: float) -> None:
             selected = select_sector_sample(constituents, set(selected_sectors), per_sector)
             today = date.today()
             signal_start = today - timedelta(days=lookback_days)
-            # The extra history supplies 20 pre-signal returns for events near
+            # The extra history supplies 60 pre-signal returns for events near
             # the beginning of the requested test window.
-            fetch_start = signal_start - timedelta(days=60)
+            fetch_start = signal_start - timedelta(days=120)
             symbols = tuple(dict.fromkeys([*(item.ticker for item in selected), "SPY"]))
             progress = st.progress(5, text=f"Loading {len(selected)} sampled constituents plus SPY…")
             try:
@@ -443,6 +443,7 @@ def market_feature_lab_page(min_drop: float) -> None:
                         "Close-to-close drop": item.close_to_close_drop_pct,
                         "Excess drop vs SPY": item.excess_drop_vs_spy_pct,
                         "Drop / prior volatility": item.drop_volatility_multiple,
+                        "60-day return z-score": item.event_return_z_score,
                         "Overnight gap": item.overnight_gap_pct,
                         "Intraday return": item.intraday_return_pct,
                         "5-session return": item.return_5_sessions_pct,
@@ -538,6 +539,7 @@ def market_feature_lab_page(min_drop: float) -> None:
             "Close-to-close drop": st.column_config.NumberColumn(format="%.2f%%"),
             "Excess drop vs SPY": st.column_config.NumberColumn(format="%.2f%%"),
             "Drop / prior volatility": st.column_config.NumberColumn(format="%.2f×"),
+            "60-day return z-score": st.column_config.NumberColumn(format="%.2f"),
             "Overnight gap": st.column_config.NumberColumn(format="%.2f%%"),
             "Intraday return": st.column_config.NumberColumn(format="%.2f%%"),
             "5-session return": st.column_config.NumberColumn(format="%.2f%%"),
@@ -794,7 +796,7 @@ def display_market_features_preview(context: ResearchContext) -> None:
     with st.container(border=True):
         st.subheader("Market features preview")
         st.caption(
-            "The stock, SPY, and sector return fields plus the exploratory risk flag are sent to Qwen as drop-scope context. "
+            "The 60-day return z-score, stock/SPY/sector returns, and exploratory risk flag are sent to Qwen as drop-scope context. "
             "They add no evidence coverage, category weight, or deterministic score adjustment; the remaining preview fields are not sent. "
             "The event is the latest qualifying close-to-close decline with a following day-3 entry session."
         )
@@ -831,6 +833,13 @@ def display_market_features_preview(context: ResearchContext) -> None:
                 "Benchmark return": None,
                 "Unit": "×",
                 "What it shows": "Absolute drop magnitude measured in normal daily-volatility units.",
+            },
+            {
+                "Feature": "60-day return z-score",
+                "Value": features.event_return_z_score,
+                "Benchmark return": None,
+                "Unit": "σ",
+                "What it shows": "Signal return relative to the preceding 60 daily returns; more negative is more unusual.",
             },
             {
                 "Feature": "Overnight gap",
@@ -888,6 +897,16 @@ def display_market_features_preview(context: ResearchContext) -> None:
         if features.prior_daily_volatility_pct is None:
             st.caption(
                 f"Volatility unavailable: {features.volatility_return_count} of 20 required pre-signal returns were available."
+            )
+        if features.event_return_z_score is None:
+            st.caption(
+                f"Z-score unavailable: {features.z_score_return_count} of 60 required pre-signal returns were available, "
+                "or the available returns had zero variation."
+            )
+        else:
+            st.caption(
+                f"60-session baseline: mean {features.prior_return_mean_pct:.3f}%, sample standard deviation "
+                f"{features.prior_return_stdev_pct:.3f}%. The signal day is excluded."
             )
         st.caption("The overnight and intraday returns compound to the close-to-close result; they are not simply additive.")
 

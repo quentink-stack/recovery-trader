@@ -1,4 +1,5 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from statistics import fmean, stdev
 from unittest import TestCase
 
 from recovery_trader.domain.market import DailyBar
@@ -137,6 +138,33 @@ class ResearchContextTests(TestCase):
             },
         )
 
+    def test_qwen_payload_includes_60_day_event_return_statistics_without_sector_data(self) -> None:
+        start = date(2026, 1, 1)
+        expected_returns = [0.6 if index % 2 == 0 else -0.4 for index in range(60)]
+        closes = [100.0]
+        for daily_return in expected_returns:
+            closes.append(closes[-1] * (1 + daily_return / 100))
+        bars = [
+            DailyBar(start + timedelta(days=index), close, close * 1.01, close * 0.99, close)
+            for index, close in enumerate(closes)
+        ]
+        signal_close = closes[-1] * 0.9
+        bars.extend(
+            [
+                DailyBar(start + timedelta(days=61), closes[-1], closes[-1], signal_close, signal_close),
+                DailyBar(start + timedelta(days=62), signal_close, signal_close * 1.02, signal_close, signal_close * 1.01),
+            ]
+        )
+
+        payload = build_research_context("TEST", bars, [], as_of=bars[-1].day).to_payload()
+
+        statistics = payload["drop_scope"]["event_return_statistics"]
+        self.assertEqual(statistics["baseline_return_count"], 60)
+        self.assertAlmostEqual(statistics["baseline_mean_pct"], round(fmean(expected_returns), 4))
+        self.assertAlmostEqual(statistics["baseline_sample_stdev_pct"], round(stdev(expected_returns), 4))
+        self.assertLess(statistics["z_score"], -2)
+        self.assertNotIn("sector", payload["drop_scope"])
+
     def test_empty_bars_leave_market_context_empty(self) -> None:
         context = build_research_context("TEST", [], [])
 
@@ -160,6 +188,7 @@ class ResearchContextTests(TestCase):
 
         self.assertEqual(context.ticker, "TEST")
         self.assertEqual(market_data.request[0], "TEST")
+        self.assertEqual(market_data.request[1], date(2026, 8, 24) - timedelta(days=144))
         self.assertEqual(news_client.request, ("TEST", 4))
 
     def test_service_reports_evidence_collection_stages(self) -> None:

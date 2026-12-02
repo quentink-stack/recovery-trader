@@ -27,6 +27,7 @@ class MarketFeatureObservation:
     close_to_close_drop_pct: float
     excess_drop_vs_spy_pct: float | None
     drop_volatility_multiple: float | None
+    event_return_z_score: float | None
     overnight_gap_pct: float
     intraday_return_pct: float
     return_5_sessions_pct: float | None
@@ -133,6 +134,7 @@ def build_market_feature_observations(
                     close_to_close_drop_pct=feature.close_to_close_drop_pct,
                     excess_drop_vs_spy_pct=feature.excess_drop_vs_spy_pct,
                     drop_volatility_multiple=feature.drop_volatility_multiple,
+                    event_return_z_score=feature.event_return_z_score,
                     overnight_gap_pct=feature.overnight_gap_pct,
                     intraday_return_pct=feature.intraday_return_pct,
                     return_5_sessions_pct=outcomes.return_5_sessions_pct,
