@@ -11,6 +11,7 @@ from urllib.error import HTTPError, URLError
 import pandas as pd
 import streamlit as st
 
+from recovery_trader.domain import market
 from recovery_trader.integrations.alpaca import AlpacaMarketData
 from recovery_trader.integrations.fred import AlfredClient, FredDataError
 from recovery_trader.integrations.news import NewsClient
@@ -197,10 +198,30 @@ def research_prompt_budget(context: ResearchContext, model_client: OllamaClient)
     )
 
 
+DailyBarCacheRow = tuple[date, float, float, float, float, float | None, int | None, float | None]
+
+
 @st.cache_data(ttl="15m", max_entries=16, show_spinner=False)
-def load_daily_bars(tickers: tuple[str, ...], start: date, end: date, data_version: str) -> dict[str, list]:
-    """Load a versioned data set; data_version is part of the Streamlit cache key."""
-    return client().daily_bars_for_symbols(tickers, start, end)
+def _load_daily_bar_rows(
+    tickers: tuple[str, ...], start: date, end: date, data_version: str,
+) -> dict[str, list[DailyBarCacheRow]]:
+    """Cache bar values, not class instances that can become stale after a reload."""
+    return {
+        ticker: [
+            (bar.day, bar.open, bar.high, bar.low, bar.close, bar.volume, bar.trade_count, bar.vwap)
+            for bar in bars
+        ]
+        for ticker, bars in client().daily_bars_for_symbols(tickers, start, end).items()
+    }
+
+
+def load_daily_bars(
+    tickers: tuple[str, ...], start: date, end: date, data_version: str,
+) -> dict[str, list[market.DailyBar]]:
+    return {
+        ticker: [market.DailyBar(*row) for row in rows]
+        for ticker, rows in _load_daily_bar_rows(tickers, start, end, data_version).items()
+    }
 
 
 @st.cache_data(ttl="12h", max_entries=8, show_spinner=False)

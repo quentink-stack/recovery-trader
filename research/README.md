@@ -7,8 +7,9 @@ folders preserve the findings independently of a chat session.
 
 The original hypothesis is that some sharp one-session declines overreact to
 news, creating a recovery opportunity. Our current dataset tests **all qualifying
-close-to-close drops**, not specifically earnings-related drops. Outcomes are
-stock returns, not option returns.
+close-to-close drops**, not specifically earnings-related drops. The main
+studies use stock returns; the small call pilot below models actual option
+trade prices with assumed fills.
 
 The recovery-exit experiment improved median returns and win rates versus a
 30-session hold, but reduced average returns and still suffered large losses.
@@ -38,8 +39,22 @@ The 60-session return z-score did not show a consistent directional effect
 after matching on raw drop size, sector, and the existing sector-risk flag.
 It remains descriptive Qwen context, with no new scoring rule.
 
+The pre-drop 50-day SMA slope showed a higher matched recovery rate for
+strongly rising trends, but returns and downside did not consistently
+improve, even after matching on z-score bands. It remains offline-only.
+With a 10% close-based trailing exit, the recent 20-session recovery-rate
+lift shrank to about two points and missed the threshold for a Qwen A/B test.
+
+The call pilot priced eight of 12 events after verifying contracts traded
+before selection. Two priced calls won, six lost. The sample and missing
+historical bid/ask data do not establish strategy profitability.
+
 ## Approved application decisions
 
+- **December 2, 2026 — 50-day SMA slope widget removed:** The screener preview
+  was removed at the user's request. The calculation is retained for offline
+  testing only. It is not sent to Qwen or used in recovery scoring or evidence
+  coverage.
 - **November 23, 2026 — 60-session event-return z-score for Qwen:** Ticker
   research standardizes the signal-day close-to-close return using the mean and
   sample standard deviation of the preceding 60 observed daily returns. The
@@ -80,6 +95,10 @@ It remains descriptive Qwen context, with no new scoring rule.
 
 | Record | Status | Main finding |
 |---|---|---|
+| [2026-12-02: Call pilot with pre-entry verification](experiments/2026-12-02-call-preentry-contract-selection/README.md) | Exploratory; same pilot events | Eight priced round trips; both stock recoveries produced modeled gains, but six trades lost. |
+| [2026-12-02: Initial long-call pilot](experiments/2026-12-02-call-backtest-pilot/README.md) | Exploratory; initial coverage check | Three of 12 priced; pre-entry activity needed to be checked before ranking contracts. |
+| [2026-12-02: SMA slope and recovery before a trailing stop](experiments/2026-12-02-sma-trailing-recovery/README.md) | Exploratory; reused outcomes | The recent stop-adjusted recovery lift was too small to trigger Qwen testing. |
+| [2026-12-02: Pre-drop 50-day SMA slope](experiments/2026-12-02-pre-drop-sma-slope/README.md) | Exploratory; reused outcomes | Strong prior slopes did not show consistent matched return or downside improvement, including after controlling for z-score band. |
 | [2026-12-02: Event-return z-score and dip recovery](experiments/2026-12-02-event-return-z-score/README.md) | Exploratory; reused outcomes | Matched return direction reversed across periods, and the recent matched recovery-rate gap was zero. |
 | [2026-11-16: Point-in-time NFCI and dip recovery](experiments/2026-11-16-nfci-recovery/README.md) | Exploratory; reused outcomes | The adverse tightening hypothesis failed; recent results reversed direction and the sample never entered an above-zero NFCI regime. |
 | [2026-11-10: Raw-drop-matched sector-relative outcomes](experiments/2026-11-10-sector-relative-matched-drops/README.md) | Post-hoc exploratory; all outcomes already inspected | Extreme drops remained weaker after same-sector raw-drop matching, but match coverage and recent precision are insufficient for scoring. |

@@ -5,7 +5,9 @@ from __future__ import annotations
 import csv
 from dataclasses import dataclass
 from datetime import date, timedelta
+from math import isfinite
 from pathlib import Path
+from statistics import fmean
 
 from recovery_trader.domain.market import DailyBar
 
@@ -30,6 +32,33 @@ class DropResearch:
     one_week_close: float | None
     thirty_day_close: float | None
     thirty_day_pct_change: float | None
+
+
+@dataclass(frozen=True)
+class PreDropSmaSlope:
+    earlier_day: date
+    earlier_sma: float
+    prior_day: date
+    prior_sma: float
+
+    @property
+    def change_pct(self) -> float:
+        return (self.prior_sma / self.earlier_sma - 1) * 100
+
+
+def pre_drop_sma_slope(bars: list[DailyBar], signal_day: date) -> PreDropSmaSlope | None:
+    """Compare two 50-close averages 20 observed sessions apart, before the drop."""
+    history = sorted((bar for bar in bars if bar.day < signal_day), key=lambda bar: bar.day)[-70:]
+    if len({bar.day for bar in history}) < 70:
+        return None
+    if any(not isfinite(bar.close) or bar.close <= 0 for bar in history):
+        return None
+    return PreDropSmaSlope(
+        earlier_day=history[49].day,
+        earlier_sma=fmean(bar.close for bar in history[:50]),
+        prior_day=history[-1].day,
+        prior_sma=fmean(bar.close for bar in history[-50:]),
+    )
 
 
 def load_watchlist(path: Path) -> list[WatchlistItem]:

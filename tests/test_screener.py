@@ -1,8 +1,8 @@
-from datetime import date
+from datetime import date, timedelta
 from unittest import TestCase
 
 from recovery_trader.domain.market import DailyBar
-from recovery_trader.domain.screener import WatchlistItem, latest_large_drop
+from recovery_trader.domain.screener import WatchlistItem, latest_large_drop, pre_drop_sma_slope
 
 
 class DropResearchTests(TestCase):
@@ -43,3 +43,29 @@ class DropResearchTests(TestCase):
         self.assertIsNone(result.one_week_close)
         self.assertIsNone(result.thirty_day_close)
         self.assertIsNone(result.thirty_day_pct_change)
+
+
+class PreDropSmaSlopeTests(TestCase):
+    def test_uses_two_50_close_windows_20_observed_sessions_apart(self) -> None:
+        start = date(2026, 1, 1)
+        bars = [
+            DailyBar(start + timedelta(days=2 * i), 100 + i, 100 + i, 100 + i, 100 + i)
+            for i in range(72)
+        ]
+        signal_day = bars[70].day
+        bars[70] = DailyBar(signal_day, 50, 50, 50, 50)
+        slope = pre_drop_sma_slope(list(reversed(bars)), signal_day)
+
+        self.assertIsNotNone(slope)
+        assert slope is not None
+        self.assertEqual((slope.earlier_day, slope.prior_day), (bars[49].day, bars[69].day))
+        self.assertEqual((slope.earlier_sma, slope.prior_sma), (124.5, 144.5))
+        self.assertAlmostEqual(slope.change_pct, 20 / 124.5 * 100)
+
+    def test_drop_day_cannot_complete_a_short_baseline(self) -> None:
+        start = date(2026, 1, 1)
+        bars = [
+            DailyBar(start + timedelta(days=i), 100, 100, 100, 100)
+            for i in range(70)
+        ]
+        self.assertIsNone(pre_drop_sma_slope(bars, bars[-1].day))
