@@ -772,8 +772,7 @@ def display_qwen_evidence_preview(context: ResearchContext) -> None:
 
 def display_market_data_preview(context: ResearchContext) -> None:
     """Show collected Alpaca bars without changing model input or scoring."""
-    with st.container(border=True):
-        st.subheader("Raw Alpaca market data")
+    with st.expander("Raw Alpaca market data", expanded=False):
         st.caption(
             "Inspection only: these bars are not sent to Qwen and do not affect evidence coverage or recovery scoring. "
             "Volume, trade count, and VWAP reflect the configured Alpaca feed."
@@ -1071,7 +1070,6 @@ def ticker_research_section(minimum_drop_pct: float) -> None:
         if isinstance(context, ResearchContext):
             display_market_features_preview(context)
             display_financial_conditions_preview(date.fromisoformat(context.as_of))
-            display_market_data_preview(context)
             display_qwen_evidence_preview(context)
             display_earnings_preview(context.earnings)
             st.write("**Sources**")
@@ -1083,6 +1081,7 @@ def ticker_research_section(minimum_drop_pct: float) -> None:
                     st.markdown(f"- [{article.title}]({article.url}) · {article.publisher} · {published} · {reading_status}")
             else:
                 st.caption("No recent news articles were returned.")
+            display_market_data_preview(context)
         st.caption("Research output is informational only and is not investment advice.")
     elif report is not None:
         st.session_state.pop("ticker_research_report", None)
