@@ -7,7 +7,7 @@ from recovery_trader.domain.market import DailyBar
 from recovery_trader.integrations.news import NewsArticle
 from recovery_trader.research.context import EarningsEvidence, build_research_context
 from recovery_trader.research.earnings import EarningsBrief, PeriodAlignment
-from recovery_trader.research.report import REPORT_RESPONSE_SCHEMA, build_prompt, category_evidence_coverage, estimate_prompt_budget, evidence_coverage_score, generate_report, parse_report
+from recovery_trader.research.report import REPORT_RESPONSE_SCHEMA, build_prompt, category_evidence_coverage, estimate_prompt_budget, evidence_coverage_score, generate_report, maximum_recovery_score, parse_report
 
 
 class ResearchReportTests(TestCase):
@@ -200,6 +200,17 @@ class ResearchReportTests(TestCase):
 
         self.assertTrue(all(value == 0 for value in coverage.values()))
         self.assertEqual(evidence_coverage_score(coverage), 0)
+
+    def test_recovery_ceiling_uses_the_same_category_coverage_and_rounding_as_the_score(self) -> None:
+        for coverage, expected in (
+            ({}, 50),
+            ({"market": 100, "earnings": 100, "news": 100, "sentiment": 50}, 90),
+            ({"market": 100, "earnings": 52, "news": 15, "sentiment": 8}, 73),
+        ):
+            with self.subTest(coverage=coverage):
+                report = parse_report(json.dumps(self.report_payload("positive")), "TEST", category_coverage=coverage)
+                self.assertEqual(maximum_recovery_score(report.category_coverage), expected)
+                self.assertEqual(report.recovery_score, expected)
 
     def test_missing_category_is_recorded_as_an_explicit_uncertainty(self) -> None:
         payload = self.report_payload()

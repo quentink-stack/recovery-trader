@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from statistics import fmean, stdev
+from math import isfinite
+from statistics import fmean, median, stdev
 
 from recovery_trader.domain.market import DailyBar
 
@@ -39,6 +40,18 @@ class MarketFeatures:
     sector_benchmark: str | None = None
     sector_return_pct: float | None = None
     excess_drop_vs_sector_pct: float | None = None
+    rvol_20: float | None = None
+
+
+def _signal_rvol_20(ordered: list[DailyBar], signal_index: int) -> float | None:
+    """Use the signal and exactly 20 prior volumes from the same feed."""
+    if signal_index < 20:
+        return None
+    volumes = [bar.volume for bar in ordered[signal_index - 20:signal_index + 1]]
+    if any(v is None or not isfinite(v) or v <= 0 for v in volumes):
+        return None
+    ratio = volumes[-1] / median(volumes[:-1])
+    return ratio if isfinite(ratio) else None
 
 
 def build_market_features(
@@ -183,6 +196,7 @@ def _build_event_features(
             event_return_z_score = (drop_pct - prior_return_mean_pct) / prior_return_stdev_pct
 
     return MarketFeatures(
+        rvol_20=_signal_rvol_20(ordered, signal_index),
         prior_day=prior_bar.day.isoformat(),
         signal_day=signal_bar.day.isoformat(),
         entry_day=entry_bar.day.isoformat(),

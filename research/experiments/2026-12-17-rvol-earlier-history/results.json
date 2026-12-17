@@ -1,0 +1,168 @@
+{
+  "older": {
+    "candidates": 283,
+    "controls": 284,
+    "pairs": 217,
+    "candidate": {
+      "n": 217,
+      "recovery_5_pct": 18.89400921658986,
+      "recovery_10_pct": 31.797235023041477,
+      "recovery_20_pct": 44.70046082949309,
+      "recovery_30_pct": 52.53456221198156,
+      "median_session_if_hit_by_20": 6,
+      "median_mfe_pct": 8.29160627223613,
+      "median_exit_pct": -1.0614732168848784,
+      "p10_exit_pct": -11.435321883325242,
+      "stop_pct": 50.23041474654379,
+      "already_recovered_at_open": 0
+    },
+    "control": {
+      "n": 217,
+      "recovery_5_pct": 18.433179723502306,
+      "recovery_10_pct": 34.10138248847927,
+      "recovery_20_pct": 49.30875576036866,
+      "recovery_30_pct": 53.91705069124424,
+      "median_session_if_hit_by_20": 7,
+      "median_mfe_pct": 8.227409290501498,
+      "median_exit_pct": -1.2920048487763736,
+      "p10_exit_pct": -11.189005017117644,
+      "stop_pct": 57.14285714285714,
+      "already_recovered_at_open": 0
+    },
+    "median_abs_drop_gap_pp": 0.1488189187003659,
+    "median_date_gap_days": 69,
+    "median_paired_exit_pp": 0.41285810619287133,
+    "lift_20_pp": -4.6082949308755765,
+    "candidate_only_hits_20": 48,
+    "control_only_hits_20": 58,
+    "sector_lift_20": {
+      "Communication Services": {
+        "pairs": 5,
+        "lift_pp": 0
+      },
+      "Consumer Discretionary": {
+        "pairs": 27,
+        "lift_pp": 22.22222222222222
+      },
+      "Consumer Staples": {
+        "pairs": 10,
+        "lift_pp": 10
+      },
+      "Energy": {
+        "pairs": 13,
+        "lift_pp": 0
+      },
+      "Financials": {
+        "pairs": 41,
+        "lift_pp": -7.317073170731707
+      },
+      "Health Care": {
+        "pairs": 18,
+        "lift_pp": -16.666666666666664
+      },
+      "Industrials": {
+        "pairs": 35,
+        "lift_pp": -8.571428571428571
+      },
+      "Information Technology": {
+        "pairs": 35,
+        "lift_pp": -14.285714285714285
+      },
+      "Materials": {
+        "pairs": 16,
+        "lift_pp": -12.5
+      },
+      "Real Estate": {
+        "pairs": 12,
+        "lift_pp": -8.333333333333332
+      },
+      "Utilities": {
+        "pairs": 5,
+        "lift_pp": 0
+      }
+    }
+  },
+  "recent": {
+    "candidates": 83,
+    "controls": 59,
+    "pairs": 47,
+    "candidate": {
+      "n": 47,
+      "recovery_5_pct": 19.148936170212767,
+      "recovery_10_pct": 36.17021276595745,
+      "recovery_20_pct": 46.808510638297875,
+      "recovery_30_pct": 59.57446808510638,
+      "median_session_if_hit_by_20": 9,
+      "median_mfe_pct": 9.150253235790661,
+      "median_exit_pct": 2.299939150034036,
+      "p10_exit_pct": -10.729744255678767,
+      "stop_pct": 38.297872340425535,
+      "already_recovered_at_open": 0
+    },
+    "control": {
+      "n": 47,
+      "recovery_5_pct": 19.148936170212767,
+      "recovery_10_pct": 34.04255319148936,
+      "recovery_20_pct": 44.680851063829785,
+      "recovery_30_pct": 55.319148936170215,
+      "median_session_if_hit_by_20": 7,
+      "median_mfe_pct": 9.845090257329403,
+      "median_exit_pct": 0.9191555908053761,
+      "p10_exit_pct": -10.642804355118297,
+      "stop_pct": 40.42553191489361,
+      "already_recovered_at_open": 0
+    },
+    "median_abs_drop_gap_pp": 0.2609695682944011,
+    "median_date_gap_days": 73,
+    "median_paired_exit_pp": 1.1964937040664365,
+    "lift_20_pp": 2.127659574468085,
+    "candidate_only_hits_20": 14,
+    "control_only_hits_20": 13,
+    "sector_lift_20": {
+      "Communication Services": {
+        "pairs": 1,
+        "lift_pp": -100
+      },
+      "Consumer Discretionary": {
+        "pairs": 12,
+        "lift_pp": -8.333333333333332
+      },
+      "Consumer Staples": {
+        "pairs": 1,
+        "lift_pp": 100
+      },
+      "Energy": {
+        "pairs": 1,
+        "lift_pp": 0
+      },
+      "Financials": {
+        "pairs": 5,
+        "lift_pp": 20
+      },
+      "Health Care": {
+        "pairs": 6,
+        "lift_pp": 0
+      },
+      "Industrials": {
+        "pairs": 3,
+        "lift_pp": 0
+      },
+      "Information Technology": {
+        "pairs": 13,
+        "lift_pp": 0
+      },
+      "Materials": {
+        "pairs": 1,
+        "lift_pp": 100
+      },
+      "Real Estate": {
+        "pairs": 2,
+        "lift_pp": 0
+      },
+      "Utilities": {
+        "pairs": 2,
+        "lift_pp": 0
+      }
+    }
+  }
+}

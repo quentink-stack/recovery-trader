@@ -73,6 +73,8 @@ The first research data source is the public Google News RSS search feed. For ea
 
 The Streamlit app now includes a **Ticker research** section. Enter a symbol and select **Research ticker** to collect recent Alpaca prices and Google News articles, generate a Qwen3 report, and view the recovery score, evidence coverage, category evidence, catalysts, risks, uncertainties, and source links. For tickers in the saved S&P 500 universe, the market preview compares the signal-day decline with SPY and the corresponding GICS sector ETF. That compact drop-scope block is sent to Qwen with a frozen extreme-risk flag and 40% predictive confidence. It adds no evidence coverage, category weight, or deterministic score adjustment; prompt rules prohibit treating non-extreme values as positive or making the market rating negative from the flag alone.
 
+**Max with this evidence** shows the recovery score the report would reach with every category rated positive, at its actual category coverage. It is a ceiling for that report, not a probability of recovery or a change to scoring.
+
 Ticker research also shows an inspection-only **Financial conditions preview** using point-in-time Chicago Fed NFCI revisions from ALFRED. It displays the latest value and four-week change known before the research date. NFCI is not sent to Qwen and does not affect coverage, weights, or recovery scoring; the initial two-year experiment did not justify a directional rule.
 
 ## S&P 500 screener

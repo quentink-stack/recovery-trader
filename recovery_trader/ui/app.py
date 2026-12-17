@@ -32,6 +32,7 @@ from recovery_trader.research.report import (
     build_prompt,
     estimate_prompt_budget,
     generate_report,
+    maximum_recovery_score,
 )
 from recovery_trader.research.service import ResearchService
 from recovery_trader.research.sector_benchmarks import (
@@ -586,6 +587,7 @@ def display_report(report: ResearchReport) -> None:
     score_column, coverage_column, summary_column = st.columns([1, 1, 3])
     with score_column:
         st.metric("Recovery score", f"{report.recovery_score}/100")
+        st.caption(f"Max with this evidence: {maximum_recovery_score(report.category_coverage)}/100")
     with coverage_column:
         st.metric("Evidence coverage", f"{report.evidence_coverage}/100")
     with summary_column:

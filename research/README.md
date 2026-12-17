@@ -3,7 +3,7 @@
 Start here when resuming strategy research. This index and the dated experiment
 folders preserve the findings independently of a chat session.
 
-## Current state — December 2, 2026
+## Current state — December 17, 2026
 
 The original hypothesis is that some sharp one-session declines overreact to
 news, creating a recovery opportunity. Our current dataset tests **all qualifying
@@ -45,12 +45,33 @@ improve, even after matching on z-score bands. It remains offline-only.
 With a 10% close-based trailing exit, the recent 20-session recovery-rate
 lift shrank to about two points and missed the threshold for a Qwen A/B test.
 
+Neither high RVOL, predominantly intraday declines, nor both together
+cleared the 20-session recovery threshold before a trailing stop. High RVOL
+was associated with fewer recoveries but not consistently worse net exits.
+The six-band follow-up found no reliable stepwise decline. The 1.5–2x
+vs 2–3x contrast persisted in matched intraday drops, but the recent
+adjusted trend was weak and uncertain. The separate 2021–24 replication
+failed: lower-volume recovery differences changed sign and paired exits
+were worse in both periods. No scoring change.
+
+Above 3x RVOL predicted fewer matched recoveries in all four reused periods,
+but missed the 5 pp minimum in 2026 and net exit differences varied in sign.
+
 The call pilot priced eight of 12 events after verifying contracts traded
 before selection. Two priced calls won, six lost. The sample and missing
 historical bid/ask data do not establish strategy profitability.
 
 ## Approved application decisions
 
+- **December 17, 2026 — RVOL context for Qwen:** Signal volume strictly
+  above 3× the prior 20-session median may corroborate independent evidence
+  of weaker recovery. Ordinary or missing volume is neutral. No direct
+  score adjustment, weight change or evidence coverage credit.
+
+- **December 2, 2026 — Show the recovery-score ceiling:** Ticker research
+  displays the score possible if every category were rated positive at the
+  report's actual category coverage. This is display-only: the scoring
+  formula, coverage, weights, and Qwen evidence are unchanged.
 - **December 2, 2026 — 50-day SMA slope widget removed:** The screener preview
   was removed at the user's request. The calculation is retained for offline
   testing only. It is not sent to Qwen or used in recovery scoring or evidence
@@ -95,6 +116,10 @@ historical bid/ask data do not establish strategy profitability.
 
 | Record | Status | Main finding |
 |---|---|---|
+| [2026-12-17: Extreme RVOL](experiments/2026-12-17-extreme-rvol/README.md) | Exploratory, both datasets reused | 929 pairs; fewer recoveries above 3x but mixed returns. |
+| [2026-12-17: RVOL earlier-history replication](experiments/2026-12-17-rvol-earlier-history/README.md) | Previously untested dates for RVOL | 264 intraday pairs failed the frozen recovery and exit criteria. |
+| [2026-12-17: RVOL ranges](experiments/2026-12-17-rvol-ranges/README.md) | Exploratory; reused outcomes | Recovery weakened around 2x, not at every matched step. Recent adjusted intervals included zero. |
+| [2026-12-17: RVOL and intraday composition](experiments/2026-12-17-rvol-intraday/README.md) | Exploratory; reused outcomes | High RVOL hurt matched recovery rates; intraday lift faded by session 20 recently. Neither combined nor individual tests passed. |
 | [2026-12-02: Call pilot with pre-entry verification](experiments/2026-12-02-call-preentry-contract-selection/README.md) | Exploratory; same pilot events | Eight priced round trips; both stock recoveries produced modeled gains, but six trades lost. |
 | [2026-12-02: Initial long-call pilot](experiments/2026-12-02-call-backtest-pilot/README.md) | Exploratory; initial coverage check | Three of 12 priced; pre-entry activity needed to be checked before ranking contracts. |
 | [2026-12-02: SMA slope and recovery before a trailing stop](experiments/2026-12-02-sma-trailing-recovery/README.md) | Exploratory; reused outcomes | The recent stop-adjusted recovery lift was too small to trigger Qwen testing. |

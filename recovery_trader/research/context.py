@@ -20,6 +20,7 @@ from recovery_trader.research.sector_benchmarks import (
 # SEC preview does not yet change the report score, but it can show how much of
 # the earnings category is supportable by the available, timely evidence.
 EARNINGS_RECOVERY_WEIGHT = 25
+EXTREME_RVOL_THRESHOLD = 3.0
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,12 @@ class ResearchContext:
                 "signal_day": features.signal_day,
                 "stock_return_pct": round(features.close_to_close_drop_pct, 4),
             }
+            if features.rvol_20 is not None:
+                drop_scope["relative_volume"] = {
+                    "rvol_20": features.rvol_20,
+                    "extreme_volume": features.rvol_20 > EXTREME_RVOL_THRESHOLD,
+                    "threshold": EXTREME_RVOL_THRESHOLD,
+                }
             if features.event_return_z_score is not None:
                 drop_scope["event_return_statistics"] = {
                     "z_score": round(features.event_return_z_score, 4),

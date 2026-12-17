@@ -6,10 +6,34 @@ from recovery_trader.domain.market import DailyBar
 from recovery_trader.integrations.news import NewsArticle
 from recovery_trader.integrations.sec_edgar import CompanyProfile, EarningsFacts, EarningsRelease, SecFiling
 from recovery_trader.research.context import build_research_context
+from recovery_trader.research.report import build_prompt, category_evidence_coverage
 from recovery_trader.research.service import ResearchService
 
 
 class ResearchContextTests(TestCase):
+    def test_signal_rvol_is_context_only_and_strictly_above_three(self):
+        def research(volumes, signal):
+            bars = [
+                DailyBar(date(2026, 1, 1) + timedelta(days=i), 100, 100, 90,
+                         100 if i < len(volumes) else 90, volume)
+                for i, volume in enumerate([*volumes, signal, 999999])
+            ]
+            return build_research_context("TEST", bars, [])
+
+        history = [100] * 10 + [200] * 10
+        baseline = research(history, None)
+        for signal, flag in [(300, False), (450, False), (450.001, True)]:
+            context = research([999999, *history], signal)
+            self.assertEqual(context.to_payload()["drop_scope"]["relative_volume"], {
+                "rvol_20": signal / 150, "threshold": 3.0, "extreme_volume": flag,
+            })
+            self.assertEqual(category_evidence_coverage(context), category_evidence_coverage(baseline))
+        self.assertIn("Never downgrade on volume alone", build_prompt(context))
+        for invalid in (None, 0, -1, float("nan"), float("inf")):
+            for context in (research(history, invalid), research([invalid, *history[1:]], 600)):
+                self.assertNotIn("relative_volume", context.to_payload()["drop_scope"])
+        self.assertNotIn("relative_volume", research(history[1:], 600).to_payload()["drop_scope"])
+
     def test_builds_market_summary_and_serializable_news_payload(self) -> None:
         bars = [
             DailyBar(date(2026, 8, 21), 100, 105, 98, 102),

@@ -139,6 +139,7 @@ When an `earnings` object is present, its arithmetic, period alignment, sector e
 Every supplied news record contains a validated, bounded `excerpt` extracted from the linked public article. Analyze only that supplied text; do not infer details that are absent from it.
 When `drop_scope` is present, use it as market context, not as a standalone recovery prediction. `event_return_statistics.z_score` standardizes the signal-day close-to-close return against the preceding 60 daily returns; the baseline excludes the signal day and uses sample standard deviation. A more negative value means the decline was more statistically unusual for this stock, but abnormality alone does not establish overreaction, recovery direction, or recovery probability. It may strengthen confidence that a genuine dislocation occurred only when `baseline_return_count` is 60. Benchmark fields identify whether the decline was unusually company-specific. An `extreme_company_specific_risk` value of true may strengthen a negative market conclusion only when earnings, news, or subsequent price evidence independently corroborates continued weakness. Never make the market rating negative from this flag alone. A false flag, a less-negative excess return, or relative strength is neutral and must not support a positive rating by itself. Do not interpret a larger company-specific drop as extra rebound potential. Treat `predictive_confidence_percent` as evidence strength, not a probability.
 The `score_categories` value is required. It must be one JSON object (not a list and not a wrapper) with exactly these six keys: market, earnings, news, macro, regulation, and sentiment. Include every required category even when evidence is unavailable; use a neutral rating and say that no relevant evidence was provided.
+In `drop_scope.relative_volume`, `rvol_20` is signal volume divided by the median of the preceding 20 sessions on the same feed. Only `extreme_volume=true` (strictly above 3x) may support a negative market assessment of near-term recovery, and only with independent evidence of weakness. Never downgrade on volume alone or infer worse trade returns. At or below 3x or when absent, volume is neutral, not a positive signal.
 Return JSON only, with exactly this shape:
 {{
   \"summary\": \"brief balanced assessment\",
@@ -181,6 +182,12 @@ def confidence_score(
             rating_value = 50 + (rating_value - 50) * coverage / 100
         weighted_total += rating_value * CATEGORY_WEIGHTS[category]
     return round(weighted_total / total_weight)
+
+
+def maximum_recovery_score(category_coverage: dict[str, int]) -> int:
+    """Return the all-positive score using the report's actual coverage."""
+    positive = CategoryAssessment("positive", "")
+    return confidence_score(dict.fromkeys(CATEGORIES, positive), category_coverage)
 
 
 def category_evidence_coverage(context: ResearchContext) -> dict[str, int]:
