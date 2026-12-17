@@ -252,7 +252,7 @@ def screen_page(min_drop: float) -> None:
     st.title("Large single-day drop screener")
     st.caption("Detects a qualifying close-to-close decline on day 2 and models the earliest entry at day 3's open.")
     universe_name = "S&P 500"
-    days = st.select_slider("Lookback", options=[60, 90, 120, 180, 252], value=120, format_func=lambda value: f"{value} calendar days")
+    days = st.radio("Lookback", (30, 60), format_func=lambda value: f"{value} calendar days")
     universe_path = SP500
     button_label = "Screen S&P 500"
     if st.button(button_label, type="primary"):
@@ -271,9 +271,13 @@ def screen_page(min_drop: float) -> None:
             progress.empty()
             st.session_state["screen_results"] = research
             st.session_state["screen_scope"] = universe_name
+            st.session_state["screen_days"] = days
             st.session_state["screen_data_version"] = SCREEN_DATA_VERSION
         except Exception as exc:
             st.error(user_error(exc))
+    if "screen_results" in st.session_state and st.session_state.get("screen_days") != days:
+        st.info("Run Screen S&P 500 to see results for this lookback.")
+        return
     results = st.session_state.get("screen_results", [])
     results_are_current = st.session_state.get("screen_data_version") == SCREEN_DATA_VERSION and all(hasattr(item, "prior_close") and hasattr(item, "entry_day") and hasattr(item, "entry_open") for item in results)
     if results and not results_are_current:
